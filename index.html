@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 17 - Trọng lực và Lực căng dây</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@4.1.0/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+
+<body class="bg-slate-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-indigo-700 mb-2 uppercase tracking-wide">
+            BÀI 17: TRỌNG LỰC VÀ LỰC CĂNG DÂY
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Vật lí 10 - Chương trình Giáo dục Phổ thông mới</p>
+
+        <div class="flex flex-wrap border-b-2 border-indigo-200 mb-6 gap-1 bg-slate-50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-lg transition-all duration-300', 
+                         currentTab === tab.id ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-indigo-100 hover:text-indigo-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-indigo-800 border-l-4 border-indigo-600 pl-3">Thử thách Đặc điểm Hình học Véc-tơ Lực</h2>
+                <p class="mb-6 text-gray-700 text-lg">Yêu cầu cần đạt cốt lõi là nhận diện chính xác các đặc điểm của Trọng lực và Lực căng. Hãy kéo các thẻ mô tả thuộc tính ở cột phải thả vào đúng vùng bản chất của véc-tơ lực tương ứng ở cột trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-indigo-200 pb-2 text-indigo-600">Các vùng thuộc tính lực</h3>
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-slate-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-bold mb-3 text-lg text-gray-800" v-html="zone.title"></div>
+                            <draggable v-model="zone.items" group="physics17" item-key="id" @end="triggerMathJax"
+                                class="min-h-[90px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex flex-col gap-2 justify-center shadow-inner">
+                                <template #item="{element}">
+                                    <div class="p-3 bg-white shadow-md rounded border border-indigo-200 cursor-grab active:cursor-grabbing text-left font-medium text-indigo-950">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-amber-200 pb-2 text-amber-600">Ngân hàng đặc điểm véc-tơ (Xáo trộn)</h3>
+                        <div class="bg-amber-50 p-6 rounded-xl min-h-[350px] border border-amber-200 shadow-inner">
+                            <draggable v-model="formulaBank" group="physics17" item-key="id" @end="triggerMathJax"
+                                class="flex flex-col gap-4 min-h-[250px]">
+                                <template #item="{element}">
+                                    <div class="p-4 bg-white shadow-md rounded-lg border-l-4 border-amber-500 cursor-grab active:cursor-grabbing hover:bg-amber-100 font-medium text-base transition-colors">
+                                        {{ element.text }}
+                                    </div>
+                                </template>
+                            </draggable>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-indigo-800 border-l-4 border-indigo-600 pl-3">Khung lý thuyết cốt lõi</h2>
+                
+                <div class="bg-indigo-50 p-5 rounded-lg border border-indigo-200">
+                    <h3 class="text-xl font-bold text-indigo-700 mb-2">1. Trọng lực ($\vec{P}$)</h3>
+                    <p class="mb-3">Trọng lực là lực hấp dẫn của Trái Đất tác dụng lên vật, gây ra gia tốc rơi tự do cho vật. Biểu thức độ lớn:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ P = m \cdot g $$
+                    </div>
+                    <p class="mt-2 font-medium text-slate-700">Đặc điểm véc-tơ: Điểm đặt tại trọng tâm của vật; Phương thẳng đứng; Chiều từ trên xuống dưới (hướng về tâm Trái Đất).</p>
+                </div>
+
+                <div class="bg-emerald-50 p-5 rounded-lg border border-emerald-200">
+                    <h3 class="text-xl font-bold text-emerald-700 mb-2">2. Lực căng dây ($\vec{T}$)</h3>
+                    <p class="mb-3">Khi một sợi dây bị kéo căng, nó sẽ tác dụng lên các vật gắn ở hai đầu dây những lực căng thẳng. Đặc điểm véc-tơ lực căng dây:</p>
+                    <ul class="list-disc pl-6 space-y-1 font-medium text-slate-700">
+                        <li>Điểm đặt: Tại vị trí hai đầu sợi dây tiếp xúc trực tiếp với vật.</li>
+                        <li>Phương: Trùng với chính đường thẳng kéo căng của sợi dây thừng.</li>
+                        <li>Chiều: Hướng ngược với chiều kéo dãn, chạy dọc theo dây hướng vào phía trong lòng sợi dây.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-purple-50 p-5 rounded-lg border border-purple-200">
+                    <h3 class="text-xl font-bold text-purple-700 mb-2">3. Điều kiện tĩnh học cho vật treo đứng yên</h3>
+                    <p class="mb-3">Khi một vật treo (bóng đèn, quả cầu, khỉ diễn xiếc) đứng yên cân bằng dưới tác dụng của Trọng lực và Lực căng dây, theo điều kiện cân bằng chất điểm ta có phương trình véc-tơ trực đối:</p>
+                    <div class="text-center my-3 bg-white p-3 rounded shadow-sm inline-block w-full text-xl font-semibold">
+                        $$ \vec{P} + \vec{T} = \vec{0} \Rightarrow \vec{T} = -\vec{P} \Rightarrow T = P = m \cdot g $$
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-indigo-800 border-l-4 border-indigo-600 pl-3">Khảo sát Đồ thị Lực căng dây đối xứng</h2>
+                <p class="mb-6 text-gray-700 text-lg">Mô hình toán học khảo sát hệ thống treo đối xứng bằng 2 sợi dây cáp. Hãy thay đổi khối lượng vật nặng $m$ bằng thanh trượt để quan sát đồ thị biến thiên liên tục của Lực căng dây $T$ phụ thuộc vào góc treo $\theta$ (từ $0^\circ$ đến $75^\circ$).</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-300 shadow-sm flex flex-col justify-center">
+                        <h3 class="font-bold text-xl mb-6 text-gray-800 border-b pb-2">Thông số hệ thống treo</h3>
+                        
+                        <div class="mb-8">
+                            <label class="flex justify-between font-bold text-lg mb-2 text-indigo-700">
+                                <span>Khối lượng vật ($m$)</span>
+                                <span>{{ m }} kg</span>
+                            </label>
+                            <input type="range" v-model.number="m" @input="updateChartRealtime" min="1" max="10" step="0.5" class="w-full h-3 bg-indigo-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mt-4 bg-indigo-100 p-4 rounded-lg border border-indigo-300 shadow-inner space-y-3 text-slate-900">
+                            <p class="text-sm font-semibold text-indigo-800 text-center">Phân tích trạng thái tĩnh học đặc biệt:</p>
+                            <div class="flex justify-between text-base font-bold border-b border-indigo-200 pb-1">
+                                <span>Trọng lượng vật ($P$):</span>
+                                <span>{{ (m * g).toFixed(0) }} N</span>
+                            </div>
+                            <div class="flex justify-between text-sm font-semibold">
+                                <span>Khi dây treo thẳng đứng ($\theta = 0^\circ$):</span>
+                                <span class="font-bold text-indigo-900">$T = {{ (m * g / 2).toFixed(1) }}\text{ N}$</span>
+                            </div>
+                            <p class="text-xs text-red-600 italic font-medium mt-1">*Lưu ý: Khi góc treo $\theta$ tiến dần về $90^\circ$, lực căng $T$ tiến về vô hạn. Thực tế không bao giờ kéo căng dây thành đường ngang tuyệt đối được khi có vật treo.*</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md">
+                        <div class="relative w-full h-[400px]">
+                            <canvas id="tensionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-indigo-800 border-l-4 border-indigo-600 pl-3">Trắc nghiệm tư duy Động lực học chất điểm</h2>
+                <p class="mb-6 text-gray-700 text-lg">Hệ thống câu hỏi ma trận phân tách từ Nhận biết đến Vận dụng cao. Phản hồi sư phạm thông minh giúp bóc tách và chỉnh sửa trực tiếp các lỗi ngộ nhận hình học.</p>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border shadow-sm border-gray-200">
+                        <span class="inline-block px-4 py-1 bg-indigo-100 text-indigo-800 text-sm font-bold rounded-full mb-3 shadow-sm">
+                            Mức độ: {{ q.level }}
+                        </span>
+                        
+                        <p class="text-xl font-bold mb-4 text-gray-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div v-if="q.type === 'choice'" class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-lg', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-2 py-1 rounded shadow-sm">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                            
+                            <div v-if="q.selectedOption" 
+                                 :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.selectedOption.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.selectedOption.isCorrect ? '🎉 Chúc mừng bạn!' : '💡 Phân tích bẫy tư duy sai lầm:' }}</p>
+                                <p v-html="q.selectedOption.feedback"></p>
+                            </div>
+                        </div>
+
+                        <div v-if="q.type === 'input'" class="flex flex-col gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-5 rounded-lg border border-gray-200">
+                                <label class="font-bold text-gray-700 text-lg">Nhập kết quả số học:</label>
+                                <input type="text" v-model="q.studentAnswer" placeholder="Ví dụ: 50,0" 
+                                       class="p-3 border-2 border-gray-400 rounded-lg text-lg w-full sm:w-64 focus:outline-none focus:border-indigo-500 font-bold text-center tracking-wider shadow-sm">
+                                <button @click="checkInput(q)" class="px-8 py-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition-colors text-lg shadow-md w-full sm:w-auto">
+                                    Nộp bài kiểm tra
+                                </button>
+                            </div>
+                            
+                            <div v-if="q.isAnswered" 
+                                 :class="['mt-2 p-5 rounded-lg border-l-4 animate-fade-in text-lg shadow-inner', 
+                                          q.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                                <p class="font-bold mb-1">{{ q.isCorrect ? '🎉 Kết quả hoàn toàn chính xác!' : '💡 Hướng dẫn phân tích bài toán:' }}</p>
+                                <p v-html="q.isCorrect ? q.feedbackSuccess : q.feedbackError"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động' },
+                        { id: 'tab2', name: '2. Lý thuyết cốt lõi' },
+                        { id: 'tab3', name: '3. Mô phỏng Đồ thị T(θ)' },
+                        { id: 'tab4', name: '4. Đánh giá Năng lực' }
+                    ],
+                    currentTab: 'tab1',
+
+                    // Khai báo mảng dữ liệu logic Kéo - Thả của Tab 1
+                    conceptZones: [
+                        { id: 'trong_luc_p', title: 'Vùng véc-tơ Trọng lực ($ \\vec{P} $)', items: [] },
+                        { id: 'luc_cang_t', title: 'Vùng véc-tơ Lực căng dây ($ \\vec{T} $)', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'prop_p1', text: 'Điểm đặt: Nằm cố định tại trọng tâm của vật (tâm hình học đối xứng).', matchId: 'trong_luc_p' },
+                        { id: 'prop_t1', text: 'Điểm đặt: Đặt ngay tại vị trí tiếp xúc cơ học giữa sợi dây mảnh và vật.', matchId: 'luc_cang_t' },
+                        { id: 'prop_p2', text: 'Phương: Luôn luôn định hướng theo phương thẳng đứng vuông góc mặt đất.', matchId: 'trong_luc_p' },
+                        { id: 'prop_t2', text: 'Phương: Trùng chặt chẽ với chính đường thẳng kéo căng của sợi dây thừng.', matchId: 'luc_cang_t' },
+                        { id: 'prop_p3', text: 'Chiều: Hướng thẳng tắp từ trên xuống dưới, đi thẳng về tâm Trái Đất.', matchId: 'trong_luc_p' },
+                        { id: 'prop_t3', text: 'Chiều: Hướng dọc theo dây vào phía trong lòng sợi dây để chống lại tác dụng kéo dãn.', matchId: 'luc_cang_t' }
+                    ],
+
+                    // Khai báo biến số mô phỏng cho Tab 3
+                    m: 5.0,        
+                    g: 10.0,       
+                    myChart: null, 
+
+                    // Hệ thống câu hỏi ma trận bẫy tư duy 2x2 Tab 4
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết', type: 'choice',
+                            question: 'Khi một vật nặng được treo đứng yên cố định vào một sợi dây mảnh thẳng đứng gắn trên trần nhà, véc-tơ lực căng dây tác dụng lên vật có đặc điểm gì?',
+                            options: [
+                                { id: 'A', text: 'Đặt tại trọng tâm của vật và hướng thẳng đứng xuống dưới cơ học.', isCorrect: false, feedback: '<b>Lỗi nhầm loại lực:</b> Bạn đang chọn đặc điểm của véc-tơ Trọng lực $\\vec{P}$, không phải lực căng. Lực căng dây $\\vec{T}$ bắt buộc phải đặt tại điểm tiếp xúc cơ học giữa dây và vật.' },
+                                { id: 'B', text: 'Đặt tại điểm tiếp xúc giữa dây và vật, phương thẳng đứng, chiều hướng lên trên.', isCorrect: true, feedback: '<b>Chính xác!</b> Lực căng dây $\\vec{T}$ tác dụng lên vật treo đặt tại điểm tiếp xúc bề mặt, hướng dọc theo sợi dây lên trần nhà để chống giữ sức nặng kéo xuống của vật.' },
+                                { id: 'C', text: 'Đặt tại điểm tiếp xúc giữa dây và vật, phương nằm ngang, chiều hướng sang phải.', isCorrect: false, feedback: '<b>Lỗi định hình phương lực:</b> Vì sợi dây treo thẳng đứng nên phương của lực căng phải chạy dọc theo sợi dây (phương thẳng đứng), không thể nằm ngang.' },
+                                { id: 'D', text: 'Đặt tại điểm gắn dây trên trần nhà và có chiều hướng thẳng đứng lên trên.', isCorrect: false, feedback: '<b>Lỗi chọn sai vật chịu tác dụng:</b> Lực đặt ở điểm gắn trần nhà là lực căng dây tác dụng <i>lên trần nhà</i>, đề bài đang hỏi lực tác dụng <i>lên vật nặng</i>.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu', type: 'choice',
+                            question: 'Treo một quả cầu khối lượng $m$ đứng yên cân bằng tĩnh học bằng một sợi dây thừng mảnh. Phát biểu nào sau đây về véc-tơ trọng lực $\\vec{P}$ và véc-tơ lực căng dây $\\vec{T}$ tác dụng lên quả cầu là đúng bản chất khoa học?',
+                            options: [
+                                { id: 'A', text: '$\\vec{P}$ và $\\vec{T}$ là hai véc-tơ hoàn toàn bằng nhau vì vật nặng đang đứng yên cân bằng.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận toán học hình học:</b> Hai véc-tơ bằng nhau bắt buộc phải cùng chiều. Ở đây véc-tơ $\\vec{P}$ hướng xuống, véc-tơ $\\vec{T}$ hướng lên trần nhà nên chúng ngược chiều, không thể bằng nhau mặt véc-tơ toán học.' },
+                                { id: 'B', text: '$\\vec{P}$ và $\\vec{T}$ là hai lực cân bằng, có cùng một điểm đặt duy nhất tại trọng tâm quả cầu.', isCorrect: false, feedback: '<b>Lỗi vị trí hình học véc-tơ:</b> Trọng lực đặt tại tâm khối lượng (trọng tâm vật), còn lực căng dây đặt tại điểm tiếp xúc cơ học ở đỉnh bề mặt quả cầu. Điểm đặt của chúng hoàn toàn khác nhau.' },
+                                { id: 'C', text: '$\\vec{P}$ và $\\vec{T}$ là hai véc-tơ trực đối, luôn luôn thỏa mãn phương trình: $\\vec{P} + \\vec{T} = \\vec{0}$.', isCorrect: true, feedback: '<b>Tuyệt vời!</b> Vì quả cầu đứng yên tĩnh học, tổng hợp lực tác dụng lên nó bắt buộc bằng véc-tơ không. Hai lực này cùng phương, ngược chiều, cùng độ lớn đại số ($P = T = mg$), tạo thành một cặp véc-tơ trực đối hoàn hảo.' },
+                                { id: 'D', text: 'Độ lớn của lực căng dây luôn luôn lớn hơn trọng lượng của vật nặng để có thể kéo giữ vật lại.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận động lực học:</b> Nếu độ lớn của lực căng lớn hơn trọng lượng vật ($T > P$), hợp lực sẽ hướng lên trên và vật sẽ tăng tốc đi lên. Trạng thái đứng yên đòi hỏi hai độ lớn phải bằng nhau tuyệt đối.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 3, level: 'Vận dụng', type: 'choice',
+                            question: 'Một chú khỉ diễn xiếc khối lượng $6\\text{ kg}$ đang bám mình đứng yên tĩnh học trên một sợi dây thừng thẳng đứng mảnh treo trần. Lấy gia tốc trọng trường chuẩn $g = 9,8\\text{ m/s}^2$. Hãy xác định độ lớn của lực căng dây tác dụng vào hai tay chú khỉ?',
+                            options: [
+                                { id: 'A', text: '$60\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi lấy sai hằng số g:</b> Có vẻ bạn đã sử dụng nhanh hằng số tròn $g = 10\\text{ m/s}^2$ theo quán tính tư duy. Hãy đọc kỹ đề bài quy định số liệu thực tế $g = 9,8\\text{ m/s}^2$.' },
+                                { id: 'B', text: '$58,8\\text{ N}$', isCorrect: true, feedback: '<b>Rất chính xác!</b> Áp dụng điều kiện cân bằng tĩnh học chất điểm cho chú khỉ: $T = P = m \\cdot g = 6 \\cdot 9,8 = 58,8\\text{ N}$. Lực căng dây thừng có độ lớn bằng chính trọng lượng cơ thể chú khỉ chịu tác dụng.' },
+                                { id: 'C', text: '$0\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi ngộ nhận triệt tiêu:</b> Chú khỉ đứng yên nghĩa là tổng hợp các lực tác dụng bằng 0, chứ không phải các lực thành phần bằng 0. Sợi dây thừng đang bị kéo dãn và chịu lực căng rất lớn để đỡ chú khỉ.' },
+                                { id: 'D', text: '$29,4\\text{ N}$', isCorrect: false, feedback: '<b>Lỗi chia đôi toán học:</b> Bạn đã lấy tổng trọng lượng chia hai một cách vô lý. Chú khỉ đu mình thẳng đứng trên một sợi dây duy nhất nên sợi dây đó phải gánh toàn bộ trọng lượng cơ thể chú khỉ.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao', type: 'input',
+                            question: 'Một chiếc đèn chùm trang trí nội thất khối lượng $5\\text{ kg}$ được treo đứng yên cân bằng nhờ hệ hai dây cáp đối xứng, mỗi dây hợp với phương thẳng đứng một góc $60^\\circ$. Lấy gia tốc trọng trường chuẩn hóa $g = 10\\text{ m/s}^2$. Hãy tính độ lớn lực căng của mỗi sợi dây cáp (Đơn vị: N)? <br><span class="text-sm text-red-600 mt-2 block italic">*Lưu ý: Kết quả phải định dạng chính xác 4 ký tự, bao gồm cả dấu phẩy làm tròn thập phân (Ví dụ: 25,0 hoặc 50,0).*</span>',
+                            correctAnswer: '50,0',
+                            feedbackSuccess: '🎉 <b>Xuất sắc! Bạn đã làm chủ phương pháp phân tích hình học kết hợp điều kiện cân bằng đối xứng:</b><br>1. Trọng lượng tổng của đèn chùm: $P = m \\cdot g = 5 \\cdot 10 = 50\\text{ N}$.<br>2. Do hệ thống cáp đối xứng hoàn hảo, véc-tơ hợp lực của hai lực căng $\\vec{T}_1 + \\vec{T}_2 = \\vec{F}_{hl}$ phải hướng thẳng đứng lên trên và có độ lớn bằng chính trọng lực $P$.<br>3. Thiết lập phương trình hình thoi chiếu lên phương thẳng đứng: $2 \\cdot T \\cdot \\cos(60^\\circ) = P \\Rightarrow 2 \\cdot T \\cdot 0,5 = 50 \\Rightarrow T = 50\\text{ N}$. Định dạng chuỗi gồm chính xác 4 ký tự làm tròn thập phân là <b>50,0</b>.',
+                            feedbackError: '💡 <b>Hướng dẫn lập luận toán lý để tháo gỡ bài toán:</b><br>1. Hãy tính trọng lượng của đèn chùm trang trí trước: $P = m \\cdot g = 50\\text{ N}$.<br>2. Vật cân bằng dưới tác dụng của 3 lực, hệ treo đối xứng nên độ lớn hai lực căng cáp bằng nhau ($T_1 = T_2 = T$). Khi chiếu véc-tơ lên trục thẳng đứng, ta có biểu thức lượng giác: $2 \\cdot T \\cdot \\cos(60^\\circ) = P$.<br>3. Thay giá trị hình học $\\cos(60^\\circ) = 0,5$ vào giải phương trình. Đề bài yêu cầu định dạng đúng 4 ký tự nên kết quả 50 N phải được viết cấu trúc chuỗi là "50,0". Hãy thử lại nhé.'
+                        }
+                    ]
+                }
+            },
+            mounted() {
+                this.initChart();
+                this.triggerMathJax();
+            },
+            methods: {
+                // Xử lý chuyển đổi Tab ứng dụng mượt mà kết hợp tự động gọi render MathJax
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                    if (tabId === 'tab3' && this.myChart) {
+                        this.$nextTick(() => {
+                            this.myChart.resize(); // Khắc phục lỗi co hẹp Canvas của Chart.js khi dùng v-show
+                        });
+                    }
+                },
+                // Kích hoạt quét lại giao diện động để vẽ ký tự toán học thành đồ họa chuẩn
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (window.MathJax && window.MathJax.typesetPromise) {
+                            window.MathJax.typesetPromise().catch((err) => console.log('MathJax Error: ', err));
+                        }
+                    });
+                },
+                // Kiểm soát màu sắc vùng thả dựa trên tính đúng đắn của thao tác logic
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-slate-50';
+                    const droppedItem = zone.items[0];
+                    // Kiểm tra xem tất cả phần tử trong ô có khớp mã matchId không
+                    const isAllCorrect = zone.items.every(item => item.matchId === zone.id);
+                    return isAllCorrect ? 'bg-green-100 border-green-500 text-green-950' : 'bg-red-100 border-red-500 text-red-950';
+                },
+                // Tạo dữ liệu quét liên tục từ 0 đến 75 độ phục vụ vẽ đồ thị Lực căng
+                generateChartData() {
+                    const labels = [];
+                    const tensionData = [];
+                    // Quét góc độ từ 0 đến 75 độ để tạo đường cong liên tục mượt mà
+                    for (let angleDeg = 0; angleDeg <= 75; angleDeg += 5) {
+                        labels.push(angleDeg + '°');
+                        const angleRad = (angleDeg * Math.PI) / 180; // Đổi đơn vị sang Radian
+                        // Công thức tĩnh học: T = mg / (2 * cos(theta))
+                        const t_val = (this.m * this.g) / (2 * Math.cos(angleRad));
+                        tensionData.push(t_val.toFixed(2));
+                    }
+                    return { labels, tensionData };
+                },
+                // Khởi tạo đồ thị đường Chart.js gốc
+                initChart() {
+                    const ctx = document.getElementById('tensionChart').getContext('2d');
+                    const { labels, tensionData } = this.generateChartData();
+
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Độ lớn Lực căng dây T (N) trên mỗi sợi cáp',
+                                data: tensionData,
+                                borderColor: 'rgba(79, 70, 229, 1)', 
+                                backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 4,
+                                pointHoverRadius: 7
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 120, easing: 'linear' },
+                            scales: {
+                                x: { 
+                                    title: { display: true, text: 'Góc lệch θ so với phương thẳng đứng (độ)', font: { size: 14, weight: 'bold' } },
+                                    grid: { display: false }
+                                },
+                                y: { 
+                                    title: { display: true, text: 'Độ lớn lực căng dây T (N)', font: { size: 14, weight: 'bold' } },
+                                    min: 0,
+                                    max: 200 // Giới hạn trục Y vừa vặn để nhìn độ dốc của hàm số lượng giác
+                                }
+                            },
+                            plugins: {
+                                legend: { labels: { font: { size: 14, weight: 'bold' } } }
+                            }
+                        }
+                    }));
+                },
+                // Cập nhật mảng dữ liệu tức thời khi kéo thanh trượt Slider biến thiên khối lượng
+                updateChartRealtime() {
+                    if (!this.myChart) return;
+                    const { tensionData } = this.generateChartData();
+                    this.myChart.data.datasets[0].data = tensionData;
+                    this.myChart.update();
+                },
+                // Xử lý sự kiện học sinh chọn phương án trắc nghiệm lựa chọn
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+                // Trả về lớp CSS quy định màu sắc phương án trắc nghiệm lựa chọn
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-slate-50 border-gray-200 hover:border-indigo-400 hover:bg-indigo-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-slate-50 border-gray-200 opacity-50';
+                },
+                // Kiểm tra kết quả đáp án điền chuỗi ngắn (câu vận dụng cao làm tròn 4 ký tự)
+                checkInput(question) {
+                    question.isAnswered = true;
+                    // Chuẩn hóa chuỗi: cắt khoảng trống thừa, thay thế dấu chấm thành dấu phẩy chuẩn font số học tiếng Việt
+                    const processedAns = question.studentAnswer.trim().replace('.', ',');
+                    question.isCorrect = (processedAns === question.correctAnswer);
+                    this.triggerMathJax();
+                }
+            },
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.component('draggable', vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
